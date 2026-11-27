@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>مؤقت وساعة إيقاف</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#f1f3ff;background:#0b0d1a;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(80px);opacity:.55;z-index:0}
+.b1{width:320px;height:320px;background:#6d4aff;top:-80px;right:-80px}
+.b2{width:300px;height:300px;background:#0ea5e9;bottom:-90px;left:-90px}
+.card{position:relative;z-index:1;width:100%;max-width:420px;padding:20px;border-radius:28px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.tabs{display:flex;gap:6px;padding:5px;border-radius:16px;background:rgba(255,255,255,.06);margin-bottom:22px}
+.tabs button{flex:1;padding:12px;border:0;border-radius:12px;background:none;color:#aab0d0;font:600 16px inherit;font-family:inherit;cursor:pointer}
+.tabs button.on{background:rgba(255,255,255,.14);color:#fff}
+.time{direction:ltr;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:clamp(46px,16vw,72px);letter-spacing:1px;margin:8px 0 18px}
+.time small{font-size:.45em;opacity:.7}
+.ring{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:20px}
+.ring i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#0ea5e9)}
+.set{display:flex;gap:8px;direction:ltr;justify-content:center;margin-bottom:14px}
+.set label{flex:1;text-align:center;font-size:12px;color:#aab0d0}
+.set input{width:100%;margin-top:4px;padding:12px 4px;text-align:center;font:700 22px inherit;font-family:inherit;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;outline:none}
+.pre{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.pre button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#dfe3ff;font:14px inherit;font-family:inherit;cursor:pointer}
+.row{display:flex;gap:12px}
+.row button{flex:1;padding:16px;border:0;border-radius:18px;font:700 18px inherit;font-family:inherit;color:#fff;cursor:pointer}
+.go{background:linear-gradient(135deg,#7c5cff,#0ea5e9)}
+.sec{background:rgba(255,255,255,.12)}
+button:active{transform:scale(.97)}
+.laps{list-style:none;margin:16px 0 0;padding:0;max-height:190px;overflow:auto;direction:ltr}
+.laps li{display:flex;justify-content:space-between;padding:10px 6px;border-top:1px solid rgba(255,255,255,.08);font-variant-numeric:tabular-nums;color:#cfd4f5}
+.hide{display:none}
+.done .time{color:#ff7a90;animation:p 1s infinite}
+@keyframes p{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<main class="card" id="card">
+<div class="tabs"><button id="tT" class="on">مؤقت</button><button id="tS">ساعة إيقاف</button></div>
+
+<section id="timer">
+<div class="time" id="tt">00:05:00</div>
+<div class="ring"><i id="tr"></i></div>
+<div class="set" id="tset">
+<label>ساعات<input id="th" type="number" inputmode="numeric" min="0" max="99" value="0"></label>
+<label>دقائق<input id="tm" type="number" inputmode="numeric" min="0" max="59" value="5"></label>
+<label>ثواني<input id="ts" type="number" inputmode="numeric" min="0" max="59" value="0"></label>
+</div>
+<div class="pre" id="tpre">
+<button data-m="1">1 د</button><button data-m="5">5 د</button><button data-m="10">10 د</button><button data-m="25">25 د</button><button data-m="60">ساعة</button>
+</div>
+<div class="row"><button class="go" id="tg">ابدأ</button><button class="sec" id="tx">إعادة</button></div>
+</section>
+
+<section id="sw" class="hide">
+<div class="time" id="st">00:00:00<small>.00</small></div>
+<div class="row"><button class="go" id="sg">ابدأ</button><button class="sec" id="sl">لفة</button><button class="sec" id="sx">صفّر</button></div>
+<ol class="laps" id="laps"></ol>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),p=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};
+function show(w){$('timer').classList.toggle('hide',w!=='t');$('sw').classList.toggle('hide',w!=='s');$('tT').classList.toggle('on',w==='t');$('tS').classList.toggle('on',w==='s')}
+$('tT').onclick=()=>show('t');$('tS').onclick=()=>show('s');
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7,1.05].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.3,c.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d+.28);o.start(c.currentTime+d);o.stop(c.currentTime+d+.3)})}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}
+// timer
+let paused=false,total=300,end=0,left=300,run=false,iv;
+const inputsTotal=()=>(+$('th').value||0)*3600+(+$('tm').value||0)*60+(+$('ts').value||0);
+function draw(){ $('tt').textContent=fmt(left);$('tr').style.width=(total?(1-left/total)*100:0)+'%'}
+function setInputs(s){$('th').value=Math.floor(s/3600);$('tm').value=Math.floor(s%3600/60);$('ts').value=s%60}
+function tick(){left=(end-Date.now())/1000;if(left<=0){left=0;stopT();paused=false;$('card').classList.add('done');$('tg').textContent='ابدأ';beep()}draw()}
+function stopT(){run=false;clearInterval(iv);$('tset').classList.remove('hide');$('tpre').classList.remove('hide')}
+$('tg').onclick=()=>{
+ $('card').classList.remove('done');
+ if(run){stopT();paused=true;$('tg').textContent='كمّل';return}
+ if(!paused){total=inputsTotal();left=total}
+ if(total<=0)return;
+ paused=false;
+ end=Date.now()+left*1000;run=true;$('tg').textContent='إيقاف مؤقت';
+ $('tset').classList.add('hide');$('tpre').classList.add('hide');iv=setInterval(tick,200);tick()};
+$('tx').onclick=()=>{stopT();paused=false;$('card').classList.remove('done');total=inputsTotal();left=total;$('tg').textContent='ابدأ';draw()};
+['th','tm','ts'].forEach(i=>$(i).oninput=()=>{if(!run){paused=false;total=inputsTotal();left=total;$('tg').textContent='ابدأ';draw()}});
+document.querySelectorAll('#tpre button').forEach(b=>b.onclick=()=>{if(run)return;paused=false;setInputs(b.dataset.m*60);total=left=b.dataset.m*60;$('tg').textContent='ابدأ';draw()});
+total=left=300;draw();
+// stopwatch
+let el=0,st=0,srun=false,raf,lastLap=0,n=0;
+// fmt uses ceil; fix for stopwatch with floor
+function fmtF(s){return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)}
+function sdraw2(){const t=el+(srun?performance.now()-st:0),s=Math.floor(t/1000);$('st').innerHTML=fmtF(s)+'<small>.'+p(Math.floor(t/10)%100)+'</small>';if(srun)raf=requestAnimationFrame(sdraw2);return t}
+$('sg').onclick=()=>{if(srun){el+=performance.now()-st;srun=false;cancelAnimationFrame(raf);$('sg').textContent='كمّل'}else{st=performance.now();srun=true;$('sg').textContent='إيقاف';sdraw2()}};
+$('sl').onclick=()=>{if(!srun&&!el)return;const t=el+(srun?performance.now()-st:0),d=t-lastLap;lastLap=t;n++;const li=document.createElement('li');li.innerHTML='<span>لفة '+n+'</span><span>'+fmtF(Math.floor(d/1000))+'.'+p(Math.floor(d/10)%100)+'</span>';$('laps').prepend(li)};
+$('sx').onclick=()=>{srun=false;cancelAnimationFrame(raf);el=0;lastLap=0;n=0;$('laps').innerHTML='';$('sg').textContent='ابدأ';sdraw2()};
+</script>
+</body>
+</html>
